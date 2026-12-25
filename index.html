@@ -66,7 +66,7 @@ input[type=text],input[type=password]{width:100%;border:2px solid var(--line);bo
  </form></div></div>
 
 <style>
-#hud{position:fixed;inset:0;pointer-events:none;z-index:5}#hud .pe,#hud button,#hud input{pointer-events:auto}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}#hud .pe,#hud button,#hud input,#joy{pointer-events:auto}#joy,#pads button,canvas#gl{touch-action:none;-webkit-touch-callout:none}
 #cash{position:absolute;top:calc(12px + var(--st));right:calc(12px + var(--sr));background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 0 #0003;width:min(250px,54vw)}
 #cash .m{display:flex;align-items:baseline;gap:6px;padding:6px 14px 2px;color:var(--red);font:400 34px/1.1 Lalezar}
 #cash .m small{font:800 15px Tajawal,Tahoma;color:var(--ink)}
@@ -91,7 +91,7 @@ input[type=text],input[type=password]{width:100%;border:2px solid var(--line);bo
 #clog p{margin:2px 0;overflow-wrap:anywhere}#clog b{color:#8fe3bd}#clog .fr b{color:#ffd76a}#clog .me b{color:#fff}#clog .sys{opacity:.85}#clog .ask{background:#ffffff1c;border-radius:8px;padding:2px 8px}#clog .rep{border:0;border-radius:7px;background:var(--red);color:#fff;font:800 14px Tajawal,Tahoma;padding:4px 14px;margin-inline-start:8px;min-height:30px}
 #cform{display:flex;gap:6px}#cform input{min-height:42px;padding:6px 12px;font-size:16px}#cform .b{min-height:42px;padding:6px 14px}
 #joy{position:absolute;left:calc(22px + var(--sl));bottom:calc(24px + var(--sb));width:126px;height:126px;border-radius:50%;background:#ffffff2e;border:3px solid #ffffff80;display:none}
-#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffffffd0}
+#joy::before{content:"";position:absolute;inset:-22px;border-radius:50%}#joy i{pointer-events:none;position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffffffd0}
 #pads{position:absolute;right:calc(18px + var(--sr));bottom:calc(22px + var(--sb));display:none;width:178px;height:170px}
 #pads button{position:absolute;border:0;border-radius:50%;font-weight:800;background:#fff;color:var(--green);width:66px;height:66px}
 #pAct{right:0;bottom:0;width:92px!important;height:92px!important;background:var(--red)!important;color:#fff!important;font-size:19px}
@@ -101,7 +101,7 @@ input[type=text],input[type=password]{width:100%;border:2px solid var(--line);bo
 body.touch #joy,body.touch #pads{display:block}body.touch #prompt kbd{display:none}
 body.touch #prompt{bottom:auto;top:60%;font-size:16px}
 body.touch #speed{bottom:auto;top:40%}
-body.touch #chat{bottom:auto;top:calc(180px + var(--st));width:min(250px,46vw)}
+body.touch #chat{bottom:auto;top:calc(240px + var(--st));width:min(250px,46vw)}
 body.touch #chat:not(.open) #clog{max-height:74px;overflow:hidden;pointer-events:none;font-size:13px}
 body.touch #chat:not(.open) #cform{display:none}
 body.touch #chat.open{top:calc(10px + var(--st));left:10px;width:min(430px,calc(100vw - 20px));z-index:8}body.touch #chat.open #clog{max-height:30vh;background:#07261df2}
@@ -170,7 +170,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,pick=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a);
 const angD=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
 let _s=20261225;const sr=()=>{_s=(_s*1664525+1013904223)>>>0;return _s/4294967296},srr=(a,b)=>a+sr()*(b-a),sp=a=>a[Math.floor(sr()*a.length)];
-const TOUCH=matchMedia("(pointer:coarse)").matches||"ontouchstart"in window&&innerWidth<1100;if(TOUCH)document.body.classList.add("touch");
+// آيباد مع كيبورد أو ماوس يقول إنه كمبيوتر، فنتأكد من اللمس نفسه
+const IPAD=/iPad/.test(navigator.userAgent)||/Mac/.test(navigator.platform||"")&&navigator.maxTouchPoints>1;
+let TOUCH=IPAD||matchMedia("(pointer:coarse)").matches||"ontouchstart"in window&&innerWidth<1100;if(TOUCH)document.body.classList.add("touch");
 
 // ================== المشهد ==================
 const R=new THREE.WebGLRenderer({canvas:$("gl"),antialias:!TOUCH,powerPreference:"high-performance"});
@@ -478,7 +480,7 @@ async function auth(){snd.init();const n=$("lName").value.trim().replace(/\s+/g,
  if(!/^[\p{L}\p{N}_ ]{2,14}$/u.test(n))return er("الاسم من حرفين إلى 14، حروف وأرقام بس");if(p.length<4)return er("كلمة المرور 4 خانات أو أكثر");const k=ukey(n);
  if(mode==="new"){if(USERS[k])return er("هذا الاسم مأخوذ على هذا الجهاز، اختر غيره");if(!sexSel)return er("اختر شخصيتك: ولد أو بنت");const salt=Math.random().toString(36).slice(2)+Date.now();USERS[k]={n,sx:sexSel,salt,h:await hashPw(p,salt)};if(!LS.s(UK,USERS))toast("المتصفح مانع الحفظ. تقدر تلعب بس ما راح ينحفظ تقدمك")}
  else{const U=USERS[k];if(!U)return er("ما لقينا هالاسم على هذا الجهاز");if(await hashPw(p,U.salt)!==U.h)return er("كلمة المرور غلط")}
- $("lPass").value="";LS.s(CK,k);enter(k)}
+ $("lPass").value="";if(document.activeElement)document.activeElement.blur();LS.s(CK,k);enter(k)}
 function enter(k){const U=USERS[k];ME={k,n:U.n,sx:U.sx==="f"?"f":"m"};S=Object.assign(fresh(),LS.g("riyal_save_"+k)||{});S.st=Object.assign(fresh().st,S.st);DAY=S.day;
  for(const i in S.inv)if(!IT[i]||!(S.inv[i]>0))delete S.inv[i];
  dress();const st=SHOPS[0];if(S.pos){P1.p.set(S.pos[0],0,S.pos[1]);P1.h=S.pos[2]||0}else{P1.p.set(st.x+rnd(-1.5,1.5),0,st.z+2.9+rnd(-.3,.3));P1.h=Math.PI}P1.yaw=S.pos?P1.h:2.8;P1.pit=.22;P1.g.visible=true;
@@ -500,7 +502,7 @@ scene.add(P1.g);let hero=null;
 function dress(){drop(hero);hero=person(heroLook(ME.sx,S.wear));P1.g.add(hero)}
 const parked={m:null,k:null,x:0,z:0,h:0};
 const keys={};let joy={x:0,y:0},run=false;
-const typing=()=>{const a=document.activeElement;return a&&a.tagName==="INPUT"&&a.type!=="range"};
+const typing=()=>{const a=document.activeElement;return!!a&&a.tagName==="INPUT"&&a.type!=="range"&&a.getClientRects().length>0};
 const KM={KeyW:"u",ArrowUp:"u",KeyS:"d",ArrowDown:"d",KeyA:"l",ArrowLeft:"l",KeyD:"r",ArrowRight:"r",ShiftLeft:"run",ShiftRight:"run",Space:"j"};
 addEventListener("keydown",e=>{if(!PLAY)return;if(typing()){if(e.key==="Escape"){document.activeElement.blur()}return}if(e.key==="Escape"){closePan();return}if(e.repeat&&!KM[e.code])return;
  if(PAN){if(e.code==="KeyM"&&PAN==="map"||e.code==="KeyI"&&PAN==="bag"){closePan();e.preventDefault()}return}
@@ -512,9 +514,15 @@ addEventListener("keyup",e=>{if(KM[e.code])keys[KM[e.code]]=0});addEventListener
  c.addEventListener("pointermove",e=>{const a=pt[e.pointerId];if(!a)return;const k=TOUCH?.0062:.0045;P1.yaw-=(e.clientX-a[0])*k;P1.pit=clamp(P1.pit+(e.clientY-a[1])*k*.8,-.25,1.150);a[0]=e.clientX;a[1]=e.clientY;P1.look=T});
  const up=e=>delete pt[e.pointerId];c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);c.addEventListener("wheel",e=>{P1.dist=clamp(P1.dist+e.deltaY*.006,2.600,12)},{passive:true});c.addEventListener("contextmenu",e=>e.preventDefault());
  const j=$("joy"),kn=j.firstElementChild;let id=null;const mv=e=>{const r=j.getBoundingClientRect(),R0=r.width/2;let x=(e.clientX-r.left-R0)/(R0-14),y=(e.clientY-r.top-R0)/(R0-14);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy={x,y:-y};kn.style.transform=`translate(${x*38}px,${y*38}px)`};
- j.addEventListener("pointerdown",e=>{snd.init();id=e.pointerId;j.setPointerCapture(id);mv(e)});j.addEventListener("pointermove",e=>{if(e.pointerId===id)mv(e)});const ju=e=>{if(e.pointerId===id){id=null;joy={x:0,y:0};kn.style.transform=""}};j.addEventListener("pointerup",ju);j.addEventListener("pointercancel",ju);
- $("pAct").onclick=()=>doAct();$("pJump").onpointerdown=()=>{keys.j=1;setTimeout(()=>keys.j=0,120)};$("pRun").onclick=()=>{run=!run;$("pRun").classList.toggle("on",run)};$("pCar").onclick=()=>toggleRide()}
-$("prompt").onclick=()=>doAct();
+ j.addEventListener("pointerdown",e=>{snd.init();if(typing())document.activeElement.blur();id=e.pointerId;try{j.setPointerCapture(id)}catch(x){}mv(e);e.preventDefault()});j.addEventListener("pointermove",e=>{if(e.pointerId===id)mv(e)});const ju=e=>{if(e.pointerId===id){id=null;joy={x:0,y:0};kn.style.transform=""}};j.addEventListener("pointerup",ju);j.addEventListener("pointercancel",ju);
+ // الأزرار تشتغل من أول لمسة، حتى والاصبع الثاني على عصا المشي (click ما يوصل وقتها)
+ const tap=(id,f)=>{const b=$(id);let at=-1e9;b.addEventListener("pointerdown",e=>{snd.init();at=performance.now();e.preventDefault();f()});b.addEventListener("click",()=>{if(performance.now()-at>900)f()})};
+ tap("pAct",()=>doAct());tap("pRun",()=>{run=!run;$("pRun").classList.toggle("on",run)});tap("pCar",()=>toggleRide());const J=$("pJump");J.addEventListener("pointerdown",e=>{e.preventDefault();keys.j=1});for(const v of["pointerup","pointercancel","pointerleave"])J.addEventListener(v,()=>setTimeout(()=>keys.j=0,90));
+ tap("prompt",()=>doAct());
+ // سفاري: نمنع التكبير وتحديد النص وقت اللعب
+ for(const el of[c,j,$("pads")])for(const v of["touchstart","touchmove"])el.addEventListener(v,e=>{if(PLAY&&e.cancelable)e.preventDefault()},{passive:false});document.addEventListener("gesturestart",e=>e.preventDefault());
+ // جهاز فيه ماوس وشاشة لمس: أول لمسة تطلّع أزرار اللمس
+ addEventListener("pointerdown",e=>{if(e.pointerType==="touch"&&!TOUCH){TOUCH=true;document.body.classList.add("touch");if(PLAY){$("bChat").hidden=false;hudBag()}}},true)}
 
 function mount(k){if(INS)return toast("اطلع من المحل أول");const V=VEH[k];if(parked.m)scene.remove(parked.m);parked.m=null;P1.ride=k;P1.v=0;P1.rm=vMesh(k);P1.g.add(P1.rm);hero.visible=k==="bike"||k==="scoot";hero.position.y=k==="bike"?.18:.02;hero.position.z=-.3;P1.h=Math.round(P1.h/(Math.PI/2))*(Math.PI/2);S.cur=k;snd.pop();if(!TOUCH)toast("W و S تمشي وتفرمل، A و D تلف، V تنزل");
  let q={x:P1.p.x,y:0,z:P1.p.z};collide(q,V.r+.2);P1.p.x=q.x;P1.p.z=q.z;$("pCar").textContent="انزل";hudBag()}
@@ -522,7 +530,7 @@ function dismount(){if(!P1.ride)return;const k=P1.ride;P1.g.remove(P1.rm);P1.rm.
  const s=VEH[k].r+.7;P1.p.x+=Math.cos(P1.h)*s;P1.p.z-=Math.sin(P1.h)*s;collide(P1.p,.35);P1.v=0;snd.engine(null);$("speed").hidden=true;$("pCar").textContent="اركب"}
 function toggleRide(){if(!S.veh.length)return toast("ما عندك سيارة. روح معرض السيارات");if(P1.ride)return dismount();mount(S.cur&&S.veh.includes(S.cur)?S.cur:S.veh[S.veh.length-1])}
 let stepT=0;
-function updPlayer(dt){const lock=!!PAN&&PAN!=="fr";let mx=(keys.r?1:0)-(keys.l?1:0)+joy.x,my=(keys.u?1:0)-(keys.d?1:0)+joy.y;if(lock||typing())mx=my=0;const p=P1.p;
+function updPlayer(dt){const lock=!!PAN&&PAN!=="fr";let mx=joy.x,my=joy.y;if(!typing()){mx+=(keys.r?1:0)-(keys.l?1:0);my+=(keys.u?1:0)-(keys.d?1:0)}if(lock)mx=my=0;const p=P1.p;
  if(P1.ride){const V=VEH[P1.ride];let acc=0;if(my>.1)acc=P1.v<0?V.acc*2.500:V.acc*my*(1-P1.v/V.max);else if(my<-.1)acc=P1.v>.3?-V.acc*2.600:P1.v>-5?-V.acc*.6:0;else acc=-Math.sign(P1.v)*Math.min(Math.abs(P1.v)/dt,2.500);P1.v+=acc*dt;if(keys.j)P1.v*=Math.pow(.05,dt);
   const st=clamp(-mx,-1,1)*clamp(Math.abs(P1.v)/5,0,1)*(P1.v<0?-1:1)*lerp(2.300,.95,clamp(Math.abs(P1.v)/V.max,0,1));P1.steer=lerp(P1.steer||0,st,1-Math.exp(-dt*9));P1.h+=P1.steer*dt;
   const n=Math.max(1,Math.ceil(Math.abs(P1.v)*dt/.6));let hit=false;for(let k=0;k<n;k++){p.x+=Math.sin(P1.h)*P1.v*dt/n;p.z+=Math.cos(P1.h)*P1.v*dt/n;hit=collide(p,V.r)||hit}
